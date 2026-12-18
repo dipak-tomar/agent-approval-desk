@@ -41,7 +41,8 @@ cd backend
 python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt
 export DATABASE_URL=postgresql://postgres:$POSTGRES_PASSWORD@127.0.0.1:5440/desk
 export JWT_SECRET=$(openssl rand -hex 24)
-export DEMO_PASSWORD=choose-a-password      # users: reviewer, agent
+export AGENT_PASSWORD=choose-one            # user "agent": submits tickets
+export REVIEWER_PASSWORD=choose-another     # user "reviewer": approves or rejects
 export GEMINI_API_KEY=...                   # optional; without it the rule planner is used
 .venv/bin/uvicorn app.api:create_app --factory --port 8100
 
@@ -69,5 +70,6 @@ approved it, and found one row in the ledger.
 
 ## Limits
 
-Demo accounts share one password and tokens are not revocable. No rate limiting, no TLS, no
+Two demo accounts with passwords from the environment; tokens are not revocable, and a reviewer can
+approve a run they started. No rate limiting, no TLS, no
 multi-tenant separation: any signed-in user can read any run.

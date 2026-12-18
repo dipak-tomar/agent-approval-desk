@@ -11,7 +11,8 @@ from app.planner import Proposal, RulePlanner
 from app.store import MemoryLedger, find_order
 
 os.environ.setdefault("JWT_SECRET", "test-secret-test-secret-test-secret")
-os.environ.setdefault("DEMO_PASSWORD", "test-password")
+os.environ.setdefault("AGENT_PASSWORD", "agent-test-password")
+os.environ.setdefault("REVIEWER_PASSWORD", "reviewer-test-password")
 
 from app.api import create_app  # noqa: E402
 
@@ -127,7 +128,7 @@ def events(response):
 
 
 def login(client, name):
-    token = client.post("/login", json={"username": name, "password": os.environ["DEMO_PASSWORD"]}).json()["token"]
+    token = client.post("/login", json={"username": name, "password": os.environ[f"{name.upper()}_PASSWORD"]}).json()["token"]
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -136,6 +137,8 @@ def test_api_streams_steps_and_enforces_roles():
     with TestClient(create_app(graph)) as client:
         assert client.post("/runs", json={"ticket": "hello"}).status_code in (401, 403)
         assert client.post("/login", json={"username": "agent", "password": "nope"}).status_code == 401
+        stolen = {"username": "reviewer", "password": os.environ["AGENT_PASSWORD"]}
+        assert client.post("/login", json=stolen).status_code == 401
         agent, reviewer = login(client, "agent"), login(client, "reviewer")
 
         stream = events(client.post("/runs", json={"ticket": "A100 broken, refund"}, headers=agent))

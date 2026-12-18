@@ -1,8 +1,9 @@
 """HTTP API: login, then stream a run as server-sent events.
 
 Configuration (all required except GEMINI_API_KEY):
-    DATABASE_URL, JWT_SECRET (32+ characters), DEMO_PASSWORD
+    DATABASE_URL, JWT_SECRET (32+ characters), AGENT_PASSWORD, REVIEWER_PASSWORD
 """
+import hmac
 import json
 import os
 import time
@@ -47,7 +48,10 @@ class Decision(BaseModel):
 
 def create_app(graph=None) -> FastAPI:
     jwt_secret = secret("JWT_SECRET", 32)
-    password = secret("DEMO_PASSWORD", 8)
+    # One password per account, so knowing the agent's does not let anyone approve.
+    passwords = {name: secret(f"{name.upper()}_PASSWORD", 8) for name in USERS}
+    if len(set(passwords.values())) != len(passwords):
+        raise RuntimeError("AGENT_PASSWORD and REVIEWER_PASSWORD must differ")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -120,7 +124,8 @@ def create_app(graph=None) -> FastAPI:
 
     @app.post("/login")
     def login(body: Login):
-        if body.username not in USERS or body.password != password:
+        expected = passwords.get(body.username)
+        if expected is None or not hmac.compare_digest(body.password.encode(), expected.encode()):
             raise HTTPException(401, "wrong username or password")
         claims = {"sub": body.username, "role": USERS[body.username], "exp": int(time.time()) + 3600}
         return {"token": jwt.encode(claims, jwt_secret, algorithm="HS256"), "role": claims["role"]}
