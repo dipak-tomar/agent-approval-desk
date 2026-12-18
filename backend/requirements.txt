@@ -1,0 +1,9 @@
+langgraph>=1.0
+langgraph-checkpoint-postgres>=3.0
+psycopg[binary,pool]>=3.2
+fastapi
+uvicorn[standard]
+pyjwt
+httpx
+pydantic>=2
+pytest

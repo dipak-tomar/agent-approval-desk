@@ -1,0 +1,7 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: desk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    ports: ["127.0.0.1:5440:5432"]
